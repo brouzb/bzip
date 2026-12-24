@@ -1,0 +1,15 @@
+LIBRARY
+
+EXPORTS
+
+K7UserInitializeDarkModeSupport
+K7UserIsDarkModeEnabled
+K7UserSetDarkModeEnabled
+K7UserToggleDarkMode
+K7UserApplyWindowTheme
+
+K7UserModernMessageBoxW
+K7UserModernSHBrowseForFolderW
+K7UserModernLaunchDefaultAppsSettings
+K7UserModernSetForegroundWindow
+K7UserModernSetForegroundProcessMainWindow
