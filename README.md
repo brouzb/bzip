@@ -17,36 +17,38 @@ Working with password-protected archives every day usually means digging through
 | Feature | Stock 7-Zip | NanaZip | **bzip** |
 | :--- | :---: | :---: | :---: |
 | Modern codecs (Zstd, Brotli, LZ4, LZ5, BLAKE3) | No | Yes | **Yes** |
-| Local DPAPI-encrypted Password Vault & auto-unlock | No | No | **Yes (30s, all formats)** |
-| Show Password enabled by default + zero-click retry | No | No | **Yes** |
+| Local DPAPI-encrypted Password Vault & 30s auto-unlock | No | No | **Yes (all formats)** |
+| Built-in Password Vault Manager + one-click active password copy | No | No | **Yes** |
+| **Delete Archive** (permanent removal + multi-volume + cache purge) | No | No | **Yes** |
+| **Open With...** inside archives (any media player or desktop app) | No | No | **Yes** |
 | WinRAR-style Drag & Drop to external apps (Rhino, Blender, Photoshop) | Breaks | Breaks | **Fixed** |
 | Instant Light / Dark mode toggle (no restart) | No | System-only | **Yes** |
 | Smart UAC elevation for `C:\Program Files\` | Manual | Manual | **Automatic prompt** |
-| Traditional standalone installer (no Microsoft Store / MSIX) | Yes | MSIX-first | **Yes (Inno Setup)** |
+| Standalone Inno Setup installer (no Microsoft Store / MSIX) | Yes | MSIX-first | **Yes** |
 
 ---
 
 ## Key Features
 
-### Smart Password Vault & 30-Second Auto-Unlock
-- **Format-agnostic vault:** Any verified password that unlocks a `.rar`, `.7z`, `.zip`, or other encrypted archive is stored once and automatically reused across all archive formats.
-- **Frequency-ranked probing:** Saved passwords are tested automatically in order of highest success count (tie-broken by most recent use) for up to **30 seconds** (configurable in *Tools -> Options*).
-- **30 built-in common passwords:** Includes 30 widely used default archive passwords tested as a fallback layer *after* your own saved passwords—strictly deduplicated, with only verified successful passwords ever recorded.
-- **Optimized for Solid `.7z` & large files:** Selects the lowest-index encrypted file for Solid `.7z` blocks and caps verification on large files (>32 MB) to avoid double decompression.
+### Smart Password Vault & Inline Toolbar Controls
+- **Format-agnostic 30-second auto-unlock:** Verified passwords that unlock `.rar`, `.7z`, `.zip`, or other encrypted archives are saved once and automatically tested in order of highest success count (tie-broken by most recent use) for up to **30 seconds** (configurable).
+- **Full Password Vault Manager (`Passwords` button):** View all saved and built-in passwords ranked by usage, manually add custom passwords, double-click or click **Copy**, delete individual entries, clear saved passwords, or tune the auto-try timeout.
+- **Inline active password indicator:** When an encrypted archive is opened, its unlocking password appears directly in the top toolbar to the left of `Passwords`—click it once to copy it straight to the clipboard.
+- **30 built-in common passwords & Solid `.7z` optimization:** Tests 30 widely used fallback passwords after your own vault (strictly deduplicated) and optimizes probe selection for Solid `.7z` and large files (>32 MB).
+- **Zero-click wrong-password retry:** Show Password is enabled by default, and entering a wrong password immediately re-focuses the input box with `Wrong password. Try again:`.
 
-### Effortless Password Entry & Instant Retry
-- **Show Password on by default** across unlock, extract, compress, and right-click quick-encrypt dialogs, with immediate keyboard focus inside the input field.
-- **Zero-click wrong-password retry:** Entering an incorrect password immediately re-focuses the input box with `Wrong password. Try again:`—no error popup to dismiss and no restarting extraction.
+### One-Click Permanent `Delete Archive` & Isolated Temp Cache
+- **Clean archive removal:** Click **Delete Archive** in the top toolbar to permanently remove the currently open (or selected) archive—including multi-volume parts (`.part*.rar`, `.001`, `.r00`)—after an explicit confirmation dialog.
+- **Zero leftover temp cache:** Every file opened, dragged, or launched via `Open With...` is tracked per archive in `%TEMP%\bzip_cache\` and purged automatically when the archive is deleted or when bzip exits.
 
-### WinRAR-Style Drag & Drop
-- Fixes the classic 7-Zip/NanaZip issue where dragging files directly from an archive into external applications (such as **Rhinoceros 3D**, Blender, or Photoshop) fails because the temporary directory is deleted before the target app reads the file.
-- Temporary extraction folders are preserved until bzip closes, then cleaned up automatically.
+### Direct `Open With...` & WinRAR-Style Drag & Drop
+- **`Open With...` right-click menu:** Right-click any file inside an archive to launch the native Windows app picker and open videos, audio, images, CAD models, or documents directly in any player or desktop app without manual extraction.
+- **Reliable external Drag & Drop:** Drag files directly from archives into external apps (**Rhinoceros 3D**, Blender, Photoshop, etc.) without premature temp-folder deletion.
 
-### Minimalist Native Win32 UI & Quality-of-Life Fixes
-- High-DPI vector toolbar with automatic button sizing and an integrated **Sun / Moon live theme toggle**.
-- Consistent dark-mode styling across Win32 controls and dialogs, while keeping native Windows file/folder pickers clean and readable.
-- **Smart UAC Elevation:** Detects `Access is denied` when extracting to protected directories (e.g., `C:\Program Files\`) and offers one-click elevated extraction without forcing the main app to run permanently as Administrator (preserving Explorer Drag & Drop).
-- Fixed dialog Z-order (progress and error dialogs stay above the main window), clean off-screen taskbar thumbnails, and the upstream NanaZip 7.0.1935.0 Windows 11 ComboBox selection fix.
+### Minimalist Native Win32 UI & Standalone Isolation
+- High-DPI flat vector toolbar with an integrated **Sun / Moon live theme toggle** and consistent dark-mode styling.
+- **Smart UAC Elevation:** Prompts for elevated extraction only when writing to protected folders (e.g., `C:\Program Files\`), keeping normal Drag & Drop intact.
+- **Independent storage:** Isolated settings (`HKCU\Software\bzip\FM`) and vault (`%LOCALAPPDATA%\bzip\`) so bzip coexists cleanly alongside upstream NanaZip, with automatic one-time migration of existing saved passwords.
 
 ---
 
@@ -54,13 +56,13 @@ Working with password-protected archives every day usually means digging through
 
 Download the latest release from the [Releases](https://github.com/brouzb/bzip/releases/latest) page:
 
-- **`bzip_Setup_1.3.0.exe`** — Standalone Windows 10/11 (x64) installer
+- **`bzip_Setup_1.4.0.exe`** — Standalone Windows 10/11 (x64) installer
 - **`SHA256SUMS.txt`** — SHA-256 verification checksum
 
 Verify integrity in PowerShell before installing:
 
 ```powershell
-Get-FileHash .\bzip_Setup_1.3.0.exe -Algorithm SHA256
+Get-FileHash .\bzip_Setup_1.4.0.exe -Algorithm SHA256
 ```
 
 ---
@@ -68,9 +70,8 @@ Get-FileHash .\bzip_Setup_1.3.0.exe -Algorithm SHA256
 ## Security & Privacy
 
 - **100% local & offline:** No telemetry, no analytics, no network requests.
-- **OS-level vault encryption:** Stored passwords are encrypted per-user using the Windows Data Protection API (**DPAPI** / `CryptProtectData`) inside `%LOCALAPPDATA%\NanaZip\SmartPasswordVault.dat`.
-- **Memory hygiene:** Candidate password buffers are wiped with `SecureZeroMemory` immediately after probing.
-- **One-click vault reset:** Clear all saved passwords or adjust the auto-probe timeout anytime under *Tools -> Options*.
+- **OS-level vault encryption:** Stored passwords are encrypted per-user using the Windows Data Protection API (**DPAPI** / `CryptProtectData`) inside `%LOCALAPPDATA%\bzip\SmartPasswordVault.dat`.
+- **Memory hygiene:** Active and candidate password buffers are wiped with `SecureZeroMemory` immediately after use or when closing an archive.
 
 ---
 
@@ -97,7 +98,7 @@ MSBuild -m NanaZip.Universal\NanaZip.Universal.Console.vcxproj -p:Configuration=
 3. Build the standalone installer:
 
 ```bat
-ISCC.exe NanaZip.Installer\bzip.Installer.iss /DRepoRoot=%CD% /OOutput\Release
+ISCC.exe NanaZip.Installer\bzip.Installer.iss /DRepoRoot=%CD% /DAppVersion=1.4.0 /OOutput\Release
 ```
 
 ---

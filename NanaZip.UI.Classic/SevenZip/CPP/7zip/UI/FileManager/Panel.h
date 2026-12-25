@@ -1,4 +1,4 @@
-﻿// Panel.h
+// Panel.h
 
 #ifndef __PANEL_H
 #define __PANEL_H
@@ -831,6 +831,7 @@ public:
 
   void OpenItemInArchive(int index, bool tryInternal, bool tryExternal,
       bool editMode, bool useEditor, const wchar_t *type = NULL);
+  void OpenItemWith(int index);
 
   HRESULT OnOpenItemChanged(UInt32 index, const wchar_t *fullFilePath, bool usePassword, const UString &password);
   LRESULT OnOpenItemChanged(LPARAM lParam);

@@ -231,6 +231,11 @@
     <ClCompile Include="SevenZip\CPP\7zip\UI\FileManager\VerCtrl.cpp" />
     <ClCompile Include="SevenZip\CPP\7zip\UI\FileManager\ViewSettings.cpp" />
     <ClCompile Include="AboutDialog.cpp" />
+    <ClCompile Include="Bzip\BzipOpenWith.cpp" />
+    <ClCompile Include="Bzip\BzipTempManager.cpp" />
+    <ClCompile Include="Bzip\BzipDeleteArchive.cpp" />
+    <ClCompile Include="Bzip\BzipVaultDialog.cpp" />
+    <ClCompile Include="Bzip\BzipPasswordBar.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="SevenZip\CPP\7zip\Archive\Common\ItemNameUtils.h" />
@@ -404,6 +409,11 @@
     <ClInclude Include="SevenZip\CPP\7zip\UI\FileManager\UpdateCallback100.h" />
     <ClInclude Include="SevenZip\CPP\7zip\UI\FileManager\ViewSettings.h" />
     <ClInclude Include="AboutDialog.h" />
+    <ClInclude Include="Bzip\BzipOpenWith.h" />
+    <ClInclude Include="Bzip\BzipTempManager.h" />
+    <ClInclude Include="Bzip\BzipDeleteArchive.h" />
+    <ClInclude Include="Bzip\BzipVaultDialog.h" />
+    <ClInclude Include="Bzip\BzipPasswordBar.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="SevenZip\CPP\7zip\UI\FileManager\resource.rc" />

@@ -468,6 +468,25 @@ namespace
                 StrokeSegment(cx, cy - r * 0.06f, cx, cy + r * 0.46f, sw, color);
                 break;
 
+            case 8:
+                StrokeCircle(cx - r * 0.38f, cy, r * 0.36f, sw, color);
+                StrokeSegment(cx - r * 0.02f, cy, cx + r * 0.82f, cy, sw, color);
+                StrokeSegment(cx + r * 0.44f, cy, cx + r * 0.44f, cy + r * 0.34f, sw, color);
+                StrokeSegment(cx + r * 0.74f, cy, cx + r * 0.74f, cy + r * 0.42f, sw, color);
+                break;
+
+            case 9:
+                StrokeSegment(cx - r * 0.68f, cy - r * 0.48f, cx + r * 0.68f, cy - r * 0.48f, sw, color);
+                StrokeSegment(cx - r * 0.24f, cy - r * 0.48f, cx - r * 0.24f, cy - r * 0.72f, sw, color);
+                StrokeSegment(cx + r * 0.24f, cy - r * 0.48f, cx + r * 0.24f, cy - r * 0.72f, sw, color);
+                StrokeSegment(cx - r * 0.24f, cy - r * 0.72f, cx + r * 0.24f, cy - r * 0.72f, sw, color);
+                StrokeSegment(cx - r * 0.50f, cy - r * 0.48f, cx - r * 0.42f, cy + r * 0.74f, sw, color);
+                StrokeSegment(cx + r * 0.50f, cy - r * 0.48f, cx + r * 0.42f, cy + r * 0.74f, sw, color);
+                StrokeSegment(cx - r * 0.42f, cy + r * 0.74f, cx + r * 0.42f, cy + r * 0.74f, sw, color);
+                StrokeSegment(cx - r * 0.16f, cy - r * 0.16f, cx - r * 0.14f, cy + r * 0.44f, sw, color);
+                StrokeSegment(cx + r * 0.16f, cy - r * 0.16f, cx + r * 0.14f, cy + r * 0.44f, sw, color);
+                break;
+
             default:
                 StrokeSegment(cx, cy + r * 0.78f, cx, cy - r * 0.78f, sw, color);
                 StrokeSegment(cx, cy - r * 0.78f, cx - r * 0.56f, cy - r * 0.20f, sw, color);
@@ -1715,8 +1734,8 @@ namespace
                         continue;
 
                     const int iconId = static_cast<int>(tbb.dwData);
-                    const int curGroup = (iconId >= 1 && iconId <= 3) ? 1 : 2;
-                    if (prevGroup == 1 && curGroup == 2 && brc.left >= prevRight)
+                    const int curGroup = (iconId >= 1 && iconId <= 3) ? 1 : ((iconId >= 8) ? 3 : 2);
+                    if (prevGroup > 0 && curGroup != prevGroup && brc.left >= prevRight)
                     {
                         const float divX = static_cast<float>(prevRight + brc.left) * 0.5f;
                         canvas.FillRoundRect(divX - 0.5f, static_cast<float>(brc.top + S(9)), divX + 0.5f, static_cast<float>(brc.bottom - S(9)), 0.0f, borderCol);

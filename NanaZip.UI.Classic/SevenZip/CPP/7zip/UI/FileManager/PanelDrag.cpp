@@ -2,6 +2,8 @@
 
 #include "StdAfx.h"
 
+#include "../../../../../Bzip/BzipTempManager.h"
+
 #ifdef UNDER_CE
 #include <winuserm.h>
 #endif
@@ -555,6 +557,8 @@ void CPanel::OnDrag(LPNMLISTVIEW /* nmListView */)
   }
   if (dropSourceSpec->Extracted && !dropSourceSpec->NeedPostCopy && tempDirectoryGuard.Dir)
   {
+    if (!_parentFolders.IsEmpty() && !_parentFolders[0].IsVirtual && !_parentFolders[0].FilePath.IsEmpty())
+      Bzip::TempManager::RegisterTempDir(fs2us(_parentFolders[0].FilePath), fs2us(tempDirectoryGuard.Dir->GetPath()));
     g_DeferredDragTempDirs.Add(tempDirectoryGuard.Release());
   }
   if (res == S_OK && dropSourceSpec->Messages.IsEmpty() && !canceled)

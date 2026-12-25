@@ -372,6 +372,23 @@ EXTERN_C MO_RESULT MOAPI K7BasePasswordVaultGetPasswordByRank(
  */
 EXTERN_C MO_RESULT MOAPI K7BasePasswordVaultClear();
 
+#define K7_VAULT_ENTRY_FLAG_MANUAL   0x00000001u
+#define K7_VAULT_ENTRY_FLAG_BUILTIN  0x00000002u
+
+EXTERN_C MO_RESULT MOAPI K7BasePasswordVaultAddManual(
+    _In_ MO_CONSTANT_WIDE_STRING Password);
+
+EXTERN_C MO_RESULT MOAPI K7BasePasswordVaultRemove(
+    _In_ MO_CONSTANT_WIDE_STRING Password);
+
+EXTERN_C MO_RESULT MOAPI K7BasePasswordVaultGetEntryByRank(
+    _In_ MO_UINT32 Index,
+    _Out_writes_(BufferCharCount) PMO_WIDE_CHAR Buffer,
+    _In_ MO_UINT32 BufferCharCount,
+    _Out_opt_ unsigned long long* OutUseCount,
+    _Out_opt_ unsigned long long* OutLastUsedUtc,
+    _Out_opt_ MO_UINT32* OutFlags);
+
 #endif // !K7_BASE_PASSWORD_VAULT
 
 #endif // !K7_BASE

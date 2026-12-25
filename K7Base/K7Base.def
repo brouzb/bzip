@@ -35,3 +35,6 @@ K7BasePasswordVaultGetCount
 K7BasePasswordVaultGetSavedCount
 K7BasePasswordVaultGetPasswordByRank
 K7BasePasswordVaultClear
+K7BasePasswordVaultAddManual
+K7BasePasswordVaultRemove
+K7BasePasswordVaultGetEntryByRank

@@ -7,7 +7,7 @@
 #define AppCliExeName "NanaZip.Universal.Console.exe"
 
 #ifndef AppVersion
-#define AppVersion "1.3.0"
+#define AppVersion "1.4.0"
 #endif
 
 #ifndef RepoRoot
@@ -77,15 +77,6 @@ Name: "{group}\{cm:UninstallProgram,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Registry]
-; Clean up previous NanaZip test context menus if present
-Root: HKA; Subkey: "SOFTWARE\Classes\*\shell\NanaZipMenu"; Flags: deletekey dontcreatekey
-Root: HKA; Subkey: "SOFTWARE\Classes\Directory\shell\NanaZipMenu"; Flags: deletekey dontcreatekey
-Root: HKA; Subkey: "SOFTWARE\Classes\NanaZip.Archive"; Flags: deletekey dontcreatekey
-Root: HKA; Subkey: "SOFTWARE\NanaZip"; Flags: deletekey dontcreatekey
-Root: HKA; Subkey: "SOFTWARE\RegisteredApplications"; ValueName: "NanaZip"; Flags: deletevalue
-Root: HKA; Subkey: "SOFTWARE\Classes\.zip\OpenWithProgids"; ValueName: "NanaZip.Archive"; Flags: deletevalue
-Root: HKA; Subkey: "SOFTWARE\Classes\.7z\OpenWithProgids"; ValueName: "NanaZip.Archive"; Flags: deletevalue
-Root: HKA; Subkey: "SOFTWARE\Classes\.rar\OpenWithProgids"; ValueName: "NanaZip.Archive"; Flags: deletevalue
 
 ; App Paths
 Root: HKA; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\bzip.exe"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName}"; Flags: uninsdeletekey

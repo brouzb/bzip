@@ -1,6 +1,10 @@
-﻿// PanelItemOpen.cpp
+// PanelItemOpen.cpp
 
 #include "StdAfx.h"
+
+#include <string>
+#include "../../../../../Bzip/BzipTempManager.h"
+#include "../../../../../Bzip/BzipOpenWith.h"
 
 #include "../../../Common/MyWindows.h"
 
@@ -1940,9 +1944,94 @@ void CPanel::OpenItemInArchive(int index, bool tryInternal, bool tryExternal, bo
   g_ExitEventLauncher._threads.Add(th);
   g_ExitEventLauncher._numActiveThreads++;
 
+  if (!_parentFolders.IsEmpty() && !_parentFolders[0].IsVirtual && !_parentFolders[0].FilePath.IsEmpty())
+    Bzip::TempManager::RegisterTempDir(fs2us(_parentFolders[0].FilePath), fs2us(tempDir));
+
   tempDirectory.DisableDeleting();
   tmpProcessInfoPtr.release();
   tmpProcessInfoRelease._needDelete = false;
+}
+
+void CPanel::OpenItemWith(int index)
+{
+  if (IsHashFolder() || IsItem_Folder(index))
+    return;
+
+  const UString name = GetItemName(index);
+  const UString relPath = GetItemRelPath(index);
+  if (IsVirus_Message(name))
+    return;
+
+  if (!_folderOperations)
+  {
+    MessageBox_Error_UnsupportOperation();
+    return;
+  }
+
+  UString topArchivePath;
+  if (!_parentFolders.IsEmpty() && !_parentFolders[0].IsVirtual && !_parentFolders[0].FilePath.IsEmpty())
+    topArchivePath = fs2us(_parentFolders[0].FilePath);
+
+  std::wstring isolatedDir;
+  if (!Bzip::TempManager::CreateIsolatedDir(
+      topArchivePath.IsEmpty() ? nullptr : static_cast<const wchar_t *>(topArchivePath),
+      isolatedDir))
+  {
+    MessageBox_LastError();
+    return;
+  }
+
+  UString tempDirNorm(isolatedDir.c_str());
+  NName::NormalizeDirPathPrefix(tempDirNorm);
+
+  CRecordVector<UInt32> indices;
+  indices.Add(static_cast<UInt32>(index));
+
+  bool usePassword = false;
+  UString password;
+  if (!_parentFolders.IsEmpty())
+  {
+    const CFolderLink &fl = _parentFolders.Back();
+    usePassword = fl.UsePassword;
+    password = fl.Password;
+  }
+
+  CCopyToOptions options;
+  options.includeAltStreams = true;
+  options.replaceAltStreamChars = IsItem_AltStream(index);
+  options.ZoneIdMode = NExtract::NZoneIdMode::kAll;
+  options.NeedRegistryZone = false;
+  options.folder = tempDirNorm;
+  options.showErrorMessages = true;
+
+  UStringVector messages;
+  const HRESULT result = CopyTo(options, indices, &messages, usePassword, password);
+
+  if (!_parentFolders.IsEmpty() && usePassword && !password.IsEmpty())
+  {
+    CFolderLink &fl = _parentFolders.Back();
+    fl.UsePassword = true;
+    fl.Password = password;
+    RefreshTitleAlways();
+  }
+
+  if (!messages.IsEmpty() || result != S_OK)
+  {
+    if (result != S_OK && result != E_ABORT && messages.IsEmpty())
+      MessageBox_Error_HRESULT(result);
+    return;
+  }
+
+  UString extractedPath = tempDirNorm + Get_Correct_FsFile_Name(name);
+  if (::GetFileAttributesW(extractedPath) == INVALID_FILE_ATTRIBUTES)
+  {
+    UString altPath = tempDirNorm + relPath;
+    if (::GetFileAttributesW(altPath) != INVALID_FILE_ATTRIBUTES)
+      extractedPath = altPath;
+  }
+
+  if (::GetFileAttributesW(extractedPath) != INVALID_FILE_ATTRIBUTES)
+    Bzip::OpenWith::Launch(static_cast<HWND>(*this), extractedPath);
 }
 
 

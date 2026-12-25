@@ -18,6 +18,10 @@
 */
 
 #include "App.h"
+#include "../../../../../Bzip/BzipVaultDialog.h"
+#include "../../../../../Bzip/BzipPasswordBar.h"
+#include "../../../../../Bzip/BzipTempManager.h"
+#include "../../../../../Bzip/BzipDeleteArchive.h"
 #include "CopyDialog.h"
 #include "ExtractCallback.h"
 #include "FormatUtils.h"
@@ -281,6 +285,28 @@ static void AddButton(
   #endif
 }
 
+static void AddCustomToolbarButton(
+    NControl::CToolBar &toolBar,
+    int commandID,
+    const wchar_t *label,
+    DWORD_PTR iconId,
+    bool showText,
+    bool initiallyHidden = false)
+{
+  TBBUTTON but = {};
+  but.iBitmap = 0;
+  but.idCommand = commandID;
+  but.fsState = initiallyHidden ? TBSTATE_HIDDEN : TBSTATE_ENABLED;
+  but.fsStyle = TBSTYLE_BUTTON | TBSTYLE_AUTOSIZE;
+  but.dwData = iconId;
+  but.iString = showText ? reinterpret_cast<INT_PTR>(label) : 0;
+  #ifdef _UNICODE
+  toolBar.AddButton(1, &but);
+  #else
+  toolBar.AddButtonW(1, &but);
+  #endif
+}
+
 void CApp::ReloadToolbars()
 {
   _buttonsImageList.Destroy();
@@ -298,6 +324,9 @@ void CApp::ReloadToolbars()
       for (i = 0; i < ARRAY_SIZE(g_StandardButtons); i++)
         AddButton(_buttonsImageList, _toolBar, g_StandardButtons[i], ShowButtonsLables, LargeButtons);
 
+    AddCustomToolbarButton(_toolBar, kMenuCmdID_Toolbar_DeleteArchive, L"Delete Archive", 9, true, false);
+    AddCustomToolbarButton(_toolBar, kMenuCmdID_Toolbar_ActivePassword, L"", 8, true, true);
+    AddCustomToolbarButton(_toolBar, kMenuCmdID_Toolbar_Passwords, L"Passwords", 8, ShowButtonsLables, false);
     _toolBar.AutoSize();
   }
 }
@@ -306,6 +335,8 @@ void CApp::SaveToolbarChanges()
 {
   SaveToolbar();
   ReloadToolbars();
+  Bzip::PasswordBar::Initialize(kMenuCmdID_Toolbar_ActivePassword);
+  Bzip::TempManager::SweepStaleCaches();
   MoveSubWindows();
 }
 
@@ -326,6 +357,8 @@ HRESULT CApp::Create(HWND hwnd, const UString &mainPath, const UString &arcForma
 
   ReadToolbar();
   ReloadToolbars();
+  Bzip::PasswordBar::Initialize(kMenuCmdID_Toolbar_ActivePassword);
+  Bzip::TempManager::SweepStaleCaches();
 
   unsigned i;
   for (i = 0; i < kNumPanelsMax; i++)
@@ -433,6 +466,8 @@ void CApp::Save()
 
 void CApp::Release()
 {
+  Bzip::PasswordBar::Clear(_window, _toolBar);
+  Bzip::TempManager::ShutdownCleanup();
   // It's for unloading COM dll's: don't change it.
   for (unsigned i = 0; i < kNumPanelsMax; i++)
     Panels[i].Release();
@@ -982,11 +1017,128 @@ void CApp::OnNotify(int /* ctrlID */, LPNMHDR pnmh)
   }
 }
 
+void CApp::ShowPasswordVault()
+{
+  Bzip::VaultDialog::Show(_window);
+}
+
+void CApp::CopyActiveArchivePassword()
+{
+  Bzip::PasswordBar::CopyActivePassword(_window, _toolBar);
+}
+
+void CApp::DeleteCurrentArchive()
+{
+  CPanel &panel = GetFocusedPanel();
+  UString archivePath;
+  UString fallbackParentDir;
+
+  if (!panel._parentFolders.IsEmpty())
+  {
+    const CFolderLink &top = panel._parentFolders[0];
+    if (!top.IsVirtual && !top.FilePath.IsEmpty())
+    {
+      archivePath = fs2us(top.FilePath);
+      fallbackParentDir = top.ParentFolderPath;
+    }
+  }
+  else
+  {
+    if (ListView_GetSelectedCount(panel._listView) == 1)
+    {
+      const int sel = ListView_GetNextItem(panel._listView, -1, LVNI_SELECTED);
+      if (sel >= 0)
+      {
+        const UString candidate = panel._currentFolderPrefix + panel.GetItemRelPath(sel);
+        if (Bzip::DeleteArchive::IsKnownArchiveExtension(candidate))
+        {
+          archivePath = candidate;
+          fallbackParentDir = panel._currentFolderPrefix;
+        }
+      }
+    }
+  }
+
+  if (archivePath.IsEmpty())
+  {
+    ::MessageBoxW(
+      _window,
+      L"Open an archive (or select a single archive file) to delete it.",
+      L"bzip — Delete Archive",
+      MB_OK | MB_ICONINFORMATION);
+    return;
+  }
+
+  const std::vector<std::wstring> parts = Bzip::DeleteArchive::FindArchiveParts(archivePath);
+  if (!Bzip::DeleteArchive::ConfirmPermanentDelete(_window, archivePath, parts))
+    return;
+
+  // Release open handles to this archive across all panels before deleting
+  for (unsigned i = 0; i < kNumPanelsMax; i++)
+  {
+    if (!Panels[i].PanelCreated)
+      continue;
+    if (!Panels[i]._parentFolders.IsEmpty() && !Panels[i]._parentFolders[0].IsVirtual)
+    {
+      const UString openArc = fs2us(Panels[i]._parentFolders[0].FilePath);
+      if (openArc.IsEqualTo_NoCase(archivePath))
+      {
+        const UString parentDir = Panels[i]._parentFolders[0].ParentFolderPath;
+        Panels[i].CloseOpenFolders();
+        if (!parentDir.IsEmpty())
+          Panels[i].BindToPathAndRefresh(parentDir);
+      }
+    }
+  }
+  RefreshTitleAlways();
+
+  std::wstring errMsg;
+  bool hadLockedCache = false;
+  const bool deletedOk = Bzip::DeleteArchive::ExecutePermanentDelete(archivePath, parts, errMsg, hadLockedCache);
+
+  for (unsigned i = 0; i < kNumPanelsMax; i++)
+  {
+    if (Panels[i].PanelCreated)
+      Panels[i].RefreshListCtrl();
+  }
+
+  if (!deletedOk)
+  {
+    std::wstring msg = L"Could not delete the following archive file(s):\n\n" + errMsg +
+      L"\nMake sure no other program is locking the file.";
+    ::MessageBoxW(_window, msg.c_str(), L"bzip — Delete Archive", MB_OK | MB_ICONERROR);
+  }
+  else if (hadLockedCache)
+  {
+    ::MessageBoxW(
+      _window,
+      L"Archive permanently deleted.\n\nOne or more previously opened temporary files are still in use by another app and were scheduled for automatic deletion.",
+      L"bzip — Delete Archive",
+      MB_OK | MB_ICONINFORMATION);
+  }
+}
+
 void CApp::RefreshTitle(bool always)
 {
-  UString path = GetFocusedPanel()._currentFolderPrefix;
+  const CPanel &focusedPanel = GetFocusedPanel();
+  UString activePwd;
+  if (!focusedPanel._parentFolders.IsEmpty())
+  {
+    const CFolderLink &fl = focusedPanel._parentFolders.Back();
+    if (fl.UsePassword && !fl.Password.IsEmpty())
+      activePwd = fl.Password;
+  }
+  Bzip::PasswordBar::Update(_window, _toolBar, activePwd.IsEmpty() ? nullptr : static_cast<const wchar_t *>(activePwd));
+  if (!activePwd.IsEmpty())
+  {
+    wchar_t *p = activePwd.GetBuf(activePwd.Len());
+    if (p) ::SecureZeroMemory(p, static_cast<size_t>(activePwd.Len()) * sizeof(wchar_t));
+    activePwd.Empty();
+  }
+
+  UString path = focusedPanel._currentFolderPrefix;
   if (path.IsEmpty())
-    path = "NanaZip"; // LangString(IDS_APP_TITLE);
+    path = "bzip";
   if (!always && path == PrevTitle)
     return;
   PrevTitle = path;

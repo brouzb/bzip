@@ -1,4 +1,4 @@
-﻿// FM.cpp
+// FM.cpp
 
 #include "StdAfx.h"
 
@@ -848,6 +848,9 @@ static void ExecuteCommand(UINT commandID)
     case kMenuCmdID_Toolbar_Add: g_App.AddToArchive(); break;
     case kMenuCmdID_Toolbar_Extract: g_App.ExtractArchives(); break;
     case kMenuCmdID_Toolbar_Test: g_App.TestArchives(); break;
+    case kMenuCmdID_Toolbar_DeleteArchive: g_App.DeleteCurrentArchive(); break;
+    case kMenuCmdID_Toolbar_ActivePassword: g_App.CopyActiveArchivePassword(); break;
+    case kMenuCmdID_Toolbar_Passwords: g_App.ShowPasswordVault(); break;
   }
 }
 

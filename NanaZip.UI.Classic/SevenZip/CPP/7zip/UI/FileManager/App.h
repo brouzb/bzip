@@ -1,4 +1,4 @@
-﻿// App.h
+// App.h
 
 #ifndef __APP_H
 #define __APP_H
@@ -27,6 +27,9 @@ enum
   kMenuCmdID_Toolbar_Add = kMenuCmdID_Toolbar_Start,
   kMenuCmdID_Toolbar_Extract,
   kMenuCmdID_Toolbar_Test,
+  kMenuCmdID_Toolbar_DeleteArchive,
+  kMenuCmdID_Toolbar_ActivePassword,
+  kMenuCmdID_Toolbar_Passwords,
   kMenuCmdID_Toolbar_End
 };
 
@@ -373,6 +376,9 @@ public:
   void RefreshTitlePanel(unsigned panelIndex, bool always = false);
 
   void MoveSubWindows();
+  void ShowPasswordVault();
+  void CopyActiveArchivePassword();
+  void DeleteCurrentArchive();
 };
 
 #endif

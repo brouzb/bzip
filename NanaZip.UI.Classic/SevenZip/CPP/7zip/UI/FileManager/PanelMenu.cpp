@@ -1,4 +1,4 @@
-﻿#include "StdAfx.h"
+#include "StdAfx.h"
 
 #include "../../../Common/IntToString.h"
 #include "../../../Common/StringConvert.h"
@@ -33,6 +33,7 @@ extern
 LONG g_DllRefCount;
 LONG g_DllRefCount = 0;
 
+static const UINT kMenuCmdID_Bzip_OpenWith = 1095;
 static const UINT kSevenZipStartMenuID = kMenuCmdID_Plugin_Start;
 static const UINT kSystemStartMenuID = kMenuCmdID_Plugin_Start + 400;
 
@@ -1096,6 +1097,12 @@ void CPanel::CreateFileMenu(HMENU menuSpec,
   }
 
   fm.Load(menu, menu.GetItemCount());
+
+  if (!programMenu && IsArcFolder() && fm.numItems == 1 && fm.allAreFiles)
+  {
+    const UINT insertPos = (menu.GetItemCount() > 0) ? 1u : 0u;
+    ::InsertMenuW(menu, insertPos, MF_BYPOSITION | MF_STRING, kMenuCmdID_Bzip_OpenWith, L"Open With...");
+  }
 }
 
 bool CPanel::InvokePluginCommand(unsigned id)
@@ -1260,6 +1267,14 @@ bool CPanel::OnContextMenu(HANDLE windowHandle, int xPos, int yPos)
   if (id == 0)
     return true;
 
+  if (id == kMenuCmdID_Bzip_OpenWith)
+  {
+    CRecordVector<UInt32> operatedIndices;
+    GetOperatedItemIndices(operatedIndices);
+    if (operatedIndices.Size() == 1)
+      OpenItemWith(static_cast<int>(operatedIndices[0]));
+    return true;
+  }
   if (id >= kMenuCmdID_Plugin_Start)
   {
     InvokePluginCommand(id, sevenZipContextMenu, systemContextMenu);

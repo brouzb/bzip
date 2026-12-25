@@ -707,6 +707,12 @@ HRESULT CPanel::CopyTo(CCopyToOptions &options, const CRecordVector<UInt32> &ind
   {
     usePassword = extracter.ExtractCallbackSpec->PasswordIsDefined;
     password = extracter.ExtractCallbackSpec->Password;
+    if (usePassword && !password.IsEmpty() && !_parentFolders.IsEmpty())
+    {
+      CFolderLink &fl = _parentFolders.Back();
+      fl.UsePassword = true;
+      fl.Password = password;
+    }
   }
 
   extracter.ShowFinalResults(_window);
