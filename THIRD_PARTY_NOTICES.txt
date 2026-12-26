@@ -1,0 +1,12 @@
+Third-Party Components Distributed in Prebuilt Releases of bzip 2.0
+===================================================================
+
+1. UnRAR64.dll (RARLab)
+   - Copyright (c) Alexander Roshal
+   - License: UnRAR Freeware License (https://www.rarlab.com/rar_add.htm)
+   - Loaded dynamically at runtime for RAR4, RAR5, multi-volume, and RAR SFX extraction.
+
+2. 7z.dll (7-Zip)
+   - Copyright (c) Igor Pavlov
+   - License: GNU Lesser General Public License (LGPL) v2.1+ (https://www.7-zip.org/license.txt)
+   - Loaded dynamically at runtime as an unmodified official binary for ZIP, 7z, SFX, NSIS, MSI, CAB, TAR, GZ, XZ, and ISO archives.
