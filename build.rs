@@ -11,8 +11,8 @@ fn main() {
         res.set("CompanyName", "Behrouz Rouzbehani (brouzb)");
         res.set("LegalCopyright", "Copyright (c) 2026 Behrouz Rouzbehani");
         res.set("OriginalFilename", "bzip.exe");
-        res.set("ProductVersion", "2.0.1.0");
-        res.set("FileVersion", "2.0.1.0");
+        res.set("ProductVersion", "2.0.2.0");
+        res.set("FileVersion", "2.0.2.0");
         if let Err(e) = res.compile() {
             panic!("Failed to compile Windows resources: {e}");
         }

@@ -26,7 +26,7 @@ pub enum LaunchMode {
     Empty,
     Open(PathBuf),
     ExtractDialog(PathBuf),
-    CompressDialog(PathBuf),
+    CompressDialog(Vec<PathBuf>),
     ShowError(Option<PathBuf>, String),
 }
 
@@ -38,9 +38,9 @@ pub unsafe fn handle_initial_launch(hwnd: HWND, state: &mut AppState, mode: Laun
             open_archive_interactive(hwnd, state, &p, allow_prompt);
             if state.archive.is_some() { extract_current_archive(hwnd, state); }
         }
-        LaunchMode::CompressDialog(p) => {
+        LaunchMode::CompressDialog(paths) => {
             update_window_title(hwnd, state);
-            create_new_archive_with_inputs(hwnd, state, vec![p]);
+            create_new_archive_with_inputs(hwnd, state, paths);
         }
         LaunchMode::ShowError(opt_path, msg) => {
             if let Some(p) = opt_path { open_archive_interactive(hwnd, state, &p, false); }

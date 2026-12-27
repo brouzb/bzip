@@ -111,13 +111,19 @@ pub fn default_compress_output(inputs: &[PathBuf], format: CompressFormat) -> Pa
         CompressFormat::Rar => "rar",
     };
     let Some(first) = inputs.first() else {
-        return PathBuf::from(format!("Archive.{ext}"));
+        return std::env::current_dir()
+            .unwrap_or_else(|_| PathBuf::from("."))
+            .join(format!("Archive.{ext}"));
     };
-    let parent = first.parent().unwrap_or_else(|| Path::new("."));
+    let parent = first.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
     let stem = if inputs.len() == 1 {
-        first.file_stem().and_then(|s| s.to_str()).unwrap_or("Archive")
+        if first.is_dir() {
+            first.file_name().and_then(|s| s.to_str()).unwrap_or("Archive")
+        } else {
+            first.file_stem().and_then(|s| s.to_str()).unwrap_or("Archive")
+        }
     } else {
-        parent.file_name().and_then(|s| s.to_str()).unwrap_or("Archive")
+        parent.file_name().and_then(|s| s.to_str()).filter(|s| !s.is_empty()).unwrap_or("Archive")
     };
     parent.join(format!("{stem}.{ext}"))
 }

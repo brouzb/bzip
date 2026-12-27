@@ -1,12 +1,12 @@
 #ifndef SourceDir
-  #define SourceDir "D:\vs-code\_bziprust_work\dist\bzip_v2.0.1_Portable_x64"
+  #define SourceDir "D:\vs-code\_bziprust_work\dist\bzip_v2.0.2_Portable_x64"
 #endif
 
 [Setup]
 AppId={{A7C3E2B1-9F44-4D8E-B2A5-6E1D8C3F9A04}
 AppName=bzip
-AppVersion=2.0.1
-AppVerName=bzip 2.0.1
+AppVersion=2.0.2
+AppVerName=bzip 2.0.2
 AppPublisher=Behrouz Rouzbehani (brouzb)
 AppPublisherURL=https://github.com/brouzb/bzip
 AppSupportURL=https://github.com/brouzb/bzip/issues
@@ -15,7 +15,7 @@ DefaultGroupName=bzip
 UninstallDisplayIcon={app}\bzip.exe
 SetupIconFile=..\assets\bzip.ico
 LicenseFile=..\LICENSE
-OutputBaseFilename=bzip_Setup_v2.0.1_x64
+OutputBaseFilename=bzip_Setup_v2.0.2_x64
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

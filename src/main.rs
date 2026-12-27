@@ -1,9 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use bzip_core::core::batch::coalesce_explorer_batch;
 use bzip_core::core::error::BzipError;
 use bzip_core::core::model::CompressFormat;
 use bzip_core::core::shell_reg::{
-    register_explorer_context_menu, run_quick_compress, run_quick_extract,
+    register_explorer_context_menu, run_quick_compress_many, run_quick_extract,
     unregister_explorer_context_menu,
 };
 use bzip_core::core::uac::execute_uac_worker_job;
@@ -54,7 +55,6 @@ fn main() {
                     return;
                 }
                 Err(e) => {
-                    // Never fail silently: open GUI with clear explanation banner!
                     let _ = run_gui(LaunchMode::ShowError(Some(p), format!("{e}")), false, None);
                     return;
                 }
@@ -64,16 +64,26 @@ fn main() {
     }
 
     if let Some(pos) = args.iter().position(|a| a == "--compress-zip" || a == "--compress-7z" || a == "--compress-rar") {
-        let fmt = match args[pos].as_str() {
-            "--compress-7z" => CompressFormat::SevenZ,
-            "--compress-rar" => CompressFormat::Rar,
-            _ => CompressFormat::Zip,
+        let (key, fmt) = match args[pos].as_str() {
+            "--compress-7z" => ("compress_7z", CompressFormat::SevenZ),
+            "--compress-rar" => ("compress_rar", CompressFormat::Rar),
+            _ => ("compress_zip", CompressFormat::Zip),
         };
-        if let Some(target_arg) = args.get(pos + 1) {
-            let p = PathBuf::from(target_arg);
-            if let Err(e) = run_quick_compress(&p, fmt) {
-                let _ = run_gui(LaunchMode::ShowError(None, format!("Quick compress failed: {e}")), false, None);
+        let cli_paths: Vec<PathBuf> = args[pos + 1..].iter().filter(|a| !a.starts_with("--")).map(PathBuf::from).collect();
+        if cli_paths.is_empty() { return; }
+
+        let batch = if cli_paths.len() == 1 {
+            match coalesce_explorer_batch(key, &cli_paths[0]) {
+                Ok(Some(all)) => all,
+                Ok(None) => return, // Handed off to the single leader process
+                Err(_) => cli_paths,
             }
+        } else {
+            cli_paths
+        };
+
+        if let Err(e) = run_quick_compress_many(&batch, fmt) {
+            let _ = run_gui(LaunchMode::ShowError(None, format!("Quick compress failed: {e}")), false, None);
         }
         return;
     }
@@ -86,15 +96,26 @@ fn main() {
     }
 
     if let Some(pos) = args.iter().position(|a| a == "--compress-dialog") {
-        if let Some(target_arg) = args.get(pos + 1) {
-            let _ = run_gui(LaunchMode::CompressDialog(PathBuf::from(target_arg)), false, None);
-        }
+        let cli_paths: Vec<PathBuf> = args[pos + 1..].iter().filter(|a| !a.starts_with("--")).map(PathBuf::from).collect();
+        if cli_paths.is_empty() { return; }
+
+        let batch = if cli_paths.len() == 1 {
+            match coalesce_explorer_batch("compress_dialog", &cli_paths[0]) {
+                Ok(Some(all)) => all,
+                Ok(None) => return, // Handed off to the single leader process -> only ONE dialog opens!
+                Err(_) => cli_paths,
+            }
+        } else {
+            cli_paths
+        };
+
+        let _ = run_gui(LaunchMode::CompressDialog(batch), false, None);
         return;
     }
 
     if args.iter().any(|a| a == "--diag") {
         let paths = discover_engines();
-        println!("bzip v2.0.1 — Core Diagnostics");
+        println!("bzip v2.0.2 — Core Diagnostics");
         println!("  UnRAR64.dll : {}", paths.unrar_dll.as_ref().map_or("MISSING".into(), |p| p.display().to_string()));
         println!("  7z.dll      : {}", paths.sevenz_dll.as_ref().map_or("MISSING".into(), |p| p.display().to_string()));
         println!("  Rar.exe     : {}", paths.rar_exe.as_ref().map_or("NOT INSTALLED".into(), |p| p.display().to_string()));

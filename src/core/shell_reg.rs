@@ -15,8 +15,8 @@ use windows::Win32::System::Registry::{
 const LEGACY_EXTS: &[&str] = &[".rar", ".zip", ".7z", ".cab", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".iso"];
 const ECF_SEPARATOR_BEFORE: u32 = 0x20;
 
-/// Registers ONE clean cascading `bzip ▶` submenu for Windows Explorer (replacing legacy NanaZip
-/// menus and removing any flat `bzip2_*` clutter). Uses HKLM when `all_users` is true, else HKCU.
+/// Registers ONE clean cascading `bzip ▶` submenu for Windows Explorer with MultiSelectModel=Player
+/// so multi-selected files/folders (>15 items supported) coalesce into a single archive or dialog.
 pub fn register_explorer_context_menu(exe_path: &Path, all_users: bool) -> BzipResult<()> {
     unregister_explorer_context_menu();
 
@@ -39,19 +39,19 @@ pub fn register_explorer_context_menu(exe_path: &Path, all_users: bool) -> BzipR
     }
     add_sub_verb(root, &format!(r"{file_menu}\shell\08_cmp_dialog"), "Add to archive…", None, &format!("\"{exe}\" --compress-dialog \"%1\""), None)?;
 
-    // 2. Folders submenu (Directory\shell\bzipMenu)
+    // 2. Folders submenu (Directory\shell\bzipMenu) — matching compress verb keys for mixed selections
     let dir_menu = r"Software\Classes\Directory\shell\bzipMenu";
     init_cascading_root(root, dir_menu, "bzip", &icon)?;
-    add_sub_verb(root, &format!(r"{dir_menu}\shell\01_cmp_zip"), "Compress to .zip", None, &format!("\"{exe}\" --compress-zip \"%1\""), None)?;
-    add_sub_verb(root, &format!(r"{dir_menu}\shell\02_cmp_7z"), "Compress to .7z", None, &format!("\"{exe}\" --compress-7z \"%1\""), None)?;
+    add_sub_verb(root, &format!(r"{dir_menu}\shell\05_cmp_zip"), "Compress to .zip", None, &format!("\"{exe}\" --compress-zip \"%1\""), None)?;
+    add_sub_verb(root, &format!(r"{dir_menu}\shell\06_cmp_7z"), "Compress to .7z", None, &format!("\"{exe}\" --compress-7z \"%1\""), None)?;
     if has_rar {
-        add_sub_verb(root, &format!(r"{dir_menu}\shell\03_cmp_rar"), "Compress to .rar", None, &format!("\"{exe}\" --compress-rar \"%1\""), None)?;
+        add_sub_verb(root, &format!(r"{dir_menu}\shell\07_cmp_rar"), "Compress to .rar", None, &format!("\"{exe}\" --compress-rar \"%1\""), None)?;
     }
-    add_sub_verb(root, &format!(r"{dir_menu}\shell\04_cmp_dialog"), "Add to archive…", None, &format!("\"{exe}\" --compress-dialog \"%1\""), None)?;
+    add_sub_verb(root, &format!(r"{dir_menu}\shell\08_cmp_dialog"), "Add to archive…", None, &format!("\"{exe}\" --compress-dialog \"%1\""), None)?;
     Ok(())
 }
 
-/// Removes both cascading `bzipMenu` and legacy flat `bzip2_*` entries from HKCU and HKLM (best-effort).
+/// Removes both cascading `bzipMenu` and legacy flat `bzip2_*` entries from HKCU and HKLM.
 pub fn unregister_explorer_context_menu() {
     for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
         delete_tree(root, r"Software\Classes\*\shell\bzipMenu");
@@ -119,15 +119,22 @@ pub fn run_quick_extract_with_vault(
     Ok(destination)
 }
 
-/// Executes headless quick compression (`--compress-zip`, `--compress-7z`, `--compress-rar`).
+/// Executes headless quick compression for a single path.
 pub fn run_quick_compress(input_path: &Path, format: CompressFormat) -> BzipResult<PathBuf> {
+    run_quick_compress_many(&[input_path.to_path_buf()], format)
+}
+
+/// Executes headless quick compression combining ALL selected files/folders into ONE archive.
+pub fn run_quick_compress_many(inputs: &[PathBuf], format: CompressFormat) -> BzipResult<PathBuf> {
+    if inputs.is_empty() {
+        return Err(BzipError::InvalidPath("No files selected to compress".into()));
+    }
     let engine = DualEngine::load_discovered()?;
-    let inputs = vec![input_path.to_path_buf()];
-    let output = unique_output_path(default_compress_output(&inputs, format));
+    let output = unique_output_path(default_compress_output(inputs, format));
     let level = if format == CompressFormat::Rar { 3 } else { 5 };
     compress_archive(&engine, &CompressOptions {
         output: output.clone(),
-        inputs,
+        inputs: inputs.to_vec(),
         format,
         level,
         password: None,
@@ -152,11 +159,13 @@ fn init_cascading_root(root: HKEY, key_path: &str, label: &str, icon: &str) -> B
     write_reg_sz(root, key_path, Some("MUIVerb"), label)?;
     write_reg_sz(root, key_path, Some("Icon"), icon)?;
     write_reg_sz(root, key_path, Some("SubCommands"), "")?;
+    write_reg_sz(root, key_path, Some("MultiSelectModel"), "Player")?;
     Ok(())
 }
 
 fn add_sub_verb(root: HKEY, key_path: &str, label: &str, icon: Option<&str>, command: &str, flags: Option<u32>) -> BzipResult<()> {
     write_reg_sz(root, key_path, Some("MUIVerb"), label)?;
+    write_reg_sz(root, key_path, Some("MultiSelectModel"), "Player")?;
     if let Some(ic) = icon { write_reg_sz(root, key_path, Some("Icon"), ic)?; }
     if let Some(fl) = flags { write_reg_dword(root, key_path, "CommandFlags", fl)?; }
     write_reg_sz(root, &format!(r"{key_path}\command"), None, command)?;
